@@ -20,7 +20,28 @@
 </div><div class="section"><div class="row"><b>حماية الإنتاج</b><span class="pill">مفعّلة</span></div><p class="notice">لا يتصل هذا الإصدار بحساب Google Flow ولا يرسل أوامر توليد. أي ربط أو استهلاك رصيد يتطلب إعداداً وموافقة منفصلين.</p></div>
 </section>
 <section id="projects" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>إدارة المشاريع</h2><input id="projectName" class="input" placeholder="اسم المشروع السينمائي"><textarea id="projectIdea" rows="3" placeholder="فكرة المشروع وهدفه..."></textarea><button class="btn" onclick="addProject()">＋ إنشاء مشروع</button><div class="section" id="projectList"></div></section>
-<section id="script" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>كاتب السيناريو</h2><p class="muted">مساحة إعداد أولية لحفظ فكرة السيناريو ومعالجته.</p><input id="scriptTitle" class="input" placeholder="عنوان الفيلم"><textarea id="scriptText" rows="9" placeholder="اكتب الفكرة أو المعالجة أو الحوار هنا..."></textarea><button class="btn" onclick="saveNote('script')">حفظ المسودة</button><p class="muted" id="scriptSaved"></p></section>
+<section id="script" class="view">
+<button class="back" onclick="openView('home')">→ الرئيسية</button>
+<h2>محرك كتابة السيناريو SCRIPT WRITER 1.0</h2>
+<p class="muted">أدخل بيانات قصتك، ثم أنشئ مسودة سينمائية قابلة للمراجعة والتعديل.</p>
+<div class="section">
+<label>عنوان الفيلم</label><input id="scriptTitle" class="input" placeholder="عنوان الفيلم">
+<label>فكرة القصة</label><textarea id="storyIdea" rows="4" placeholder="اكتب الفكرة الأساسية والأحداث والشخصيات..."></textarea>
+<label>مدة الفيلم بالدقائق</label><input id="storyDuration" class="input" type="number" min="1" max="10" value="5">
+<label>نوع الفيلم</label><select id="storyType" class="input"><option>توعوي</option><option>تربوي</option><option>درامي</option><option>اجتماعي</option><option>إعلاني</option><option>وثائقي</option></select>
+<label>الرسالة الأساسية</label><textarea id="storyMessage" rows="2" placeholder="ما الفكرة التي تريد إيصالها للمشاهد؟"></textarea>
+<label>الشخصيات الموجودة</label><textarea id="storyCharacters" rows="3" placeholder="أسماء الشخصيات ووصفها، أو اتركه فارغاً لاستخدام البطاقات المحفوظة."></textarea>
+<button class="btn" onclick="generateScript()">✦ إنشاء مسودة السيناريو</button>
+</div>
+<div class="section">
+<div class="row"><b>مسودة السيناريو</b><span class="pill" id="scriptStatus">بانتظار الإنشاء</span></div>
+<textarea id="scriptText" rows="14" placeholder="ستظهر هنا المعالجة والمشاهد والحوار..."></textarea>
+<button class="btn secondary" onclick="saveNote('script')">حفظ المسودة</button>
+<button class="btn" onclick="approveScript()">اعتماد السيناريو وإضافة المشاهد</button>
+<p class="muted" id="scriptSaved"></p>
+<p class="notice">المحرك الحالي يعمل محلياً بقواعد وقوالب كتابة، ولا يتصل بخدمة ذكاء اصطناعي خارجية.</p>
+</div>
+</section>
 <section id="characters" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>محرك الشخصيات</h2><input id="charName" class="input" placeholder="اسم الشخصية / CHAR_001"><textarea id="charDesc" rows="6" placeholder="العمر، الملامح، الشعر، الملابس، الصوت، اللهجة، السمات الثابتة..."></textarea><button class="btn" onclick="addCharacter()">حفظ بطاقة الشخصية</button><div class="section" id="characterList"></div></section>
 <section id="scenes" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>مصمم المشاهد</h2><p class="muted">أضف المشاهد ثم نظّمها في دفعات من خمسة مشاهد.</p><input id="sceneTitle" class="input" placeholder="عنوان / رقم المشهد"><textarea id="sceneDesc" rows="4" placeholder="المكان، الحركة، الحوار، الكاميرا، الصوت، نهاية المشهد..."></textarea><button class="btn" onclick="addScene()">إضافة مشهد</button><div class="section" id="sceneList"></div></section>
 <section id="flow" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>FLOW BRIDGE</h2><div class="section"><div class="row"><b>حالة الاتصال</b><span class="pill">غير متصل</span></div><p class="muted">لم يتم ربط حساب Google Flow بهذا التطبيق. الربط يتطلب إعداداً آمناً منفصلاً على جهاز أو بيئة متوافقة.</p></div><div class="section"><b>حارس الرصيد CREDIT GUARD</b><p class="notice">لا توجد أوامر توليد في هذا الإصدار. لا يتم حفظ كلمات مرور Google أو رموز الجلسات داخل التطبيق.</p></div></section>
@@ -37,6 +58,58 @@ function addScene(){let n=document.getElementById('sceneTitle').value.trim(),d=d
 function renderScenes(){let a=get('scenes');document.getElementById('sceneList').innerHTML=a.length?a.map((x,i)=>`<div class="project"><b>${i+1}. ${esc(x.name)}</b><div class="muted">${esc(x.desc)}</div></div>`).join(''):'<div class="empty">لا توجد مشاهد بعد.</div>';}
 function delItem(k,i,fn){let a=get(k);a.splice(i,1);put(k,a);fn();updateStats();}
 function saveNote(k){let el=k==='script'?'scriptText':'editNotes',v=document.getElementById(el).value;put(k,v);document.getElementById(k==='script'?'scriptSaved':'editorSaved').textContent='تم حفظ المسودة على هذا الجهاز.';}
+
+function generateScript(){
+ const title=document.getElementById('scriptTitle').value.trim()||'فيلم جديد';
+ const idea=document.getElementById('storyIdea').value.trim();
+ const duration=Math.max(1,Math.min(10,Number(document.getElementById('storyDuration').value)||5));
+ const type=document.getElementById('storyType').value;
+ const message=document.getElementById('storyMessage').value.trim()||'إيصال رسالة إنسانية مؤثرة';
+ let chars=document.getElementById('storyCharacters').value.trim();
+ if(!idea){alert('اكتب فكرة القصة أولاً.');return;}
+ if(!chars){chars=get('characters',[]).map(x=>x.name+': '+x.desc).join('\n')||'تُحدد الشخصيات في مرحلة تطوير الشخصيات.';}
+ const beats=[
+  ['المقدمة','تقديم المكان والشخصية الرئيسية والظروف المحيطة بها.'],
+  ['بداية المشكلة','ظهور الحدث الذي يغيّر حياة الشخصية ويخلق الصراع.'],
+  ['تصاعد الأحداث','تتزايد الصعوبات وتظهر آثار المشكلة على الشخصيات.'],
+  ['نقطة التحول','تواجه الشخصية قراراً مهماً يغيّر اتجاه القصة.'],
+  ['الذروة','تصل المواجهة إلى أقوى لحظاتها ويظهر الاختيار الحاسم.'],
+  ['الخاتمة','تظهر نتيجة القرار وتصل الرسالة إلى المشاهد.']
+ ];
+ const count=duration*6;
+ let out='عنوان الفيلم: '+title+'\nالنوع: '+type+'\nالمدة: '+duration+' دقائق\nعدد المشاهد: '+count+' مشهداً، مدة كل مشهد 10 ثوانٍ\n\nالفكرة الأصلية:\n'+idea+'\n\nالشخصيات:\n'+chars+'\n\nالرسالة:\n'+message+'\n\nالمعالجة الدرامية:\n';
+ beats.forEach((b,i)=>out+=(i+1)+'. '+b[0]+': '+b[1]+'\n');
+ out+='\nالسيناريو التفصيلي:\n';
+ const scenes=[];
+ for(let i=0;i<count;i++){
+  const beat=beats[Math.min(5,Math.floor(i/count*6))];
+  const n=i+1;
+  const desc='المرحلة الدرامية: '+beat[0]+'.\nالوصف البصري: '+beat[1]+'\nالمكان: يُحدد وفق أحداث القصة.\nالحركة: تُترجم الفكرة إلى فعل بصري واضح ومترابط.\nالحوار: حوار باللهجة العراقية يُستكمل أثناء المراجعة.\nالصوت: مؤثرات بيئية وموسيقى تخدم الحالة الدرامية.\nالكاميرا: لقطة مناسبة للحظة الدرامية.\nالترابط: يبدأ المشهد من نتيجة المشهد السابق ويمهّد للمشهد التالي.';
+  out+='\nالمشهد '+n+' | مدة 10 ثوانٍ\n'+desc+'\n';
+  scenes.push({name:'المشهد '+n,desc:desc,source:'script_writer'});
+ }
+ out+='\nملاحظة: هذه مسودة بنائية أولية تحتاج تحرير الحوار والأحداث ومراجعة الاستمرارية قبل الاعتماد.';
+ document.getElementById('scriptText').value=out;
+ document.getElementById('scriptStatus').textContent='مسودة جاهزة للمراجعة';
+ put('script_generated_scenes',scenes);
+ put('script_approved',false);
+ document.getElementById('scriptSaved').textContent='أُنشئت المسودة محلياً. راجعها وعدّلها قبل الاعتماد.';
+}
+function approveScript(){
+ const text=document.getElementById('scriptText').value.trim();
+ if(!text){alert('أنشئ السيناريو أولاً.');return;}
+ if(get('script_approved',false)){alert('هذا السيناريو معتمد مسبقاً.');return;}
+ const generated=get('script_generated_scenes',[]);
+ if(!generated.length){alert('أنشئ المسودة من نموذج القصة أولاً.');return;}
+ put('script',text);
+ const manualScenes=get('scenes').filter(x=>x.source!=='script_writer');
+ put('scenes',manualScenes.concat(generated));
+ put('script_approved',true);
+ document.getElementById('scriptStatus').textContent='تم الاعتماد';
+ document.getElementById('scriptSaved').textContent='تم اعتماد المسودة وإضافة '+generated.length+' مشهداً إلى مصمم المشاهد.';
+ updateStats();
+}
+
 function updateStats(){document.getElementById('projectCount').textContent=get('projects').length;document.getElementById('sceneCount').textContent=get('scenes').length;}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 updateStats();renderProjects();
