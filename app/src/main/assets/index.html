@@ -103,6 +103,10 @@
 <div class="section">
 <div class="row"><b>قائمة المشاهد</b><span class="pill">اعتماد مستقل</span></div>
 <div id="sceneList"></div>
+<button class="btn" onclick="runQualityControl()">فحص الاستمرارية والجودة</button>
+<div class="section" id="qualityReport">
+<div class="empty">لم يتم إجراء فحص الجودة بعد.</div>
+</div>
 </div>
 </section>
 <section id="flow" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>FLOW BRIDGE</h2><div class="section"><div class="row"><b>حالة الاتصال</b><span class="pill">غير متصل</span></div><p class="muted">لم يتم ربط حساب Google Flow بهذا التطبيق. الربط يتطلب إعداداً آمناً منفصلاً على جهاز أو بيئة متوافقة.</p></div><div class="section"><b>حارس الرصيد CREDIT GUARD</b><p class="notice">لا توجد أوامر توليد في هذا الإصدار. لا يتم حفظ كلمات مرور Google أو رموز الجلسات داخل التطبيق.</p></div></section>
@@ -280,6 +284,104 @@ function approveScene(i){
  renderScenes();
  alert('تم اعتماد المشهد.');
 }
+
+function runQualityControl(){
+ const scenes=get('scenes')||[];
+ const characters=get('characters')||[];
+ const report=[];
+ let errors=0,warnings=0,notes=0;
+ const knownNames=characters.map(c=>(c.name||'').trim()).filter(Boolean);
+ const titles={};
+
+ const add=(level,index,message)=>{
+  report.push({level,index,message});
+  if(level==='خطأ')errors++;
+  else if(level==='تحذير')warnings++;
+  else notes++;
+ };
+
+ if(!scenes.length){
+  document.getElementById('qualityReport').innerHTML=
+   '<div class="empty">لا توجد مشاهد لفحصها.</div>';
+  return;
+ }
+
+ scenes.forEach((x,i)=>{
+  const n=i+1;
+  if(!String(x.name||'').trim())add('خطأ',n,'عنوان المشهد مفقود.');
+  if(!String(x.desc||'').trim())add('خطأ',n,'وصف الحدث والحركة مفقود.');
+  if(!String(x.location||'').trim())add('تحذير',n,'المكان غير محدد.');
+  if(!String(x.time||'').trim())add('تحذير',n,'الزمان غير محدد.');
+  if(!String(x.dialogue||'').trim())add('تحذير',n,'الحوار غير مكتوب.');
+  if(!String(x.continuity||'').trim())add('تحذير',n,'لا توجد ملاحظة تربط المشهد بالمشاهد الأخرى.');
+
+  const title=String(x.name||'').trim().toLocaleLowerCase();
+  if(title){
+   if(titles[title]){
+    add('خطأ',n,'عنوان مكرر مع المشهد رقم '+titles[title]+'.');
+   }else titles[title]=n;
+  }
+
+  (x.characters||[]).forEach(name=>{
+   if(name && !knownNames.includes(String(name).trim())){
+    add('تحذير',n,'الشخصية "'+name+'" غير موجودة في بطاقة الشخصيات.');
+   }
+  });
+
+  if(!x.approved)add('ملاحظة',n,'المشهد ما زال مسودة وغير معتمد.');
+ });
+
+ for(let i=1;i<scenes.length;i++){
+  const prev=scenes[i-1],cur=scenes[i];
+  const prevPlace=String(prev.location||'').trim();
+  const curPlace=String(cur.location||'').trim();
+  const prevTime=String(prev.time||'').trim();
+  const curTime=String(cur.time||'').trim();
+  const continuity=String(cur.continuity||'').trim();
+
+  if(prevPlace && curPlace && prevPlace!==curPlace && !continuity){
+   add('تحذير',i+1,'تغير المكان مقارنة بالمشهد السابق دون توضيح للانتقال.');
+  }
+  if(prevTime && curTime && prevTime!==curTime && !continuity){
+   add('تحذير',i+1,'تغير الزمان مقارنة بالمشهد السابق دون توضيح للانتقال.');
+  }
+ }
+
+ const lines=[
+  'تقرير CONTINUITY & QUALITY CONTROL 1.0',
+  'عدد المشاهد: '+scenes.length,
+  'الأخطاء: '+errors,
+  'التحذيرات: '+warnings,
+  'الملاحظات: '+notes,
+  '------------------------------'
+ ];
+ report.forEach(r=>lines.push(r.level+' - المشهد '+r.index+': '+r.message));
+ const fullReport=lines.join('\n');
+
+ const target=document.getElementById('qualityReport');
+ target.innerHTML=
+  '<div class="row"><b>نتيجة فحص الجودة</b><span class="pill">اكتمل الفحص</span></div>'+
+  '<p>المشاهد: '+scenes.length+' | الأخطاء: '+errors+
+  ' | التحذيرات: '+warnings+' | الملاحظات: '+notes+'</p>'+
+  (report.length?report.map(r=>
+   '<div class="project"><b>'+esc(r.level)+' - المشهد '+r.index+
+   '</b><div class="muted">'+esc(r.message)+'</div></div>'
+  ).join(''):'<div class="empty">لم يتم العثور على مشكلات وفق الفحوص الحالية.</div>')+
+  '<button class="btn secondary" onclick="copyQualityReport()">نسخ تقرير الفحص</button>';
+
+ window.studioQualityReport=fullReport;
+}
+function copyQualityReport(){
+ const value=window.studioQualityReport||'لا يوجد تقرير. نفّذ الفحص أولاً.';
+ if(navigator.clipboard && navigator.clipboard.writeText){
+  navigator.clipboard.writeText(value)
+   .then(()=>alert('تم نسخ تقرير الجودة.'))
+   .catch(()=>window.prompt('انسخ التقرير:',value));
+ }else{
+  window.prompt('انسخ التقرير:',value);
+ }
+}
+
 function renderScenes(){
  const scenes=get('scenes')||[];
  const target=document.getElementById('sceneList');
