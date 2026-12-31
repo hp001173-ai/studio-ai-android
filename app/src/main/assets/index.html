@@ -109,12 +109,43 @@
 </div>
 </div>
 </section>
-<section id="flow" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>FLOW BRIDGE</h2><div class="section"><div class="row"><b>حالة الاتصال</b><span class="pill">غير متصل</span></div><p class="muted">لم يتم ربط حساب Google Flow بهذا التطبيق. الربط يتطلب إعداداً آمناً منفصلاً على جهاز أو بيئة متوافقة.</p></div><div class="section"><b>حارس الرصيد CREDIT GUARD</b><p class="notice">لا توجد أوامر توليد في هذا الإصدار. لا يتم حفظ كلمات مرور Google أو رموز الجلسات داخل التطبيق.</p></div></section>
+
+<section id="flow" class="view">
+<button class="back" onclick="openView('home')">→ الرئيسية</button>
+<h2>FLOW BRIDGE 1.0</h2>
+<div class="section">
+<div class="row"><b>حالة الاتصال</b><span class="pill">تجهيز محلي فقط</span></div>
+<p class="muted">لا يوجد اتصال تلقائي بحساب Google Flow. هذا المحرك يجهز التعليمات وينسخها فقط.</p>
+</div>
+<div class="section">
+<div class="row"><b>حارس الرصيد CREDIT GUARD</b><span class="pill">مفعّل</span></div>
+<p class="notice">لا يتم إرسال أوامر توليد أو استهلاك أرصدة. لا تُحفظ كلمات مرور أو رموز جلسات.</p>
+</div>
+<div class="section">
+<div class="row"><b>المشاهد المعتمدة</b><span class="pill">اختيار الإنتاج</span></div>
+<div id="flowSceneList"></div>
+<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">
+<button class="btn secondary" onclick="selectAllFlowScenes(true)">تحديد الكل</button>
+<button class="btn secondary" onclick="selectAllFlowScenes(false)">إلغاء التحديد</button>
+</div>
+</div>
+<div class="section">
+<b>إدارة دفعات الإنتاج</b>
+<p class="muted">كل دفعة تحتوي على خمسة مشاهد كحد أقصى.</p>
+<button class="btn" onclick="buildFlowBatches()">تجهيز الدفعات</button>
+<div id="flowBatchList"><div class="empty">اختر المشاهد ثم جهّز الدفعات.</div></div>
+</div>
+<div class="section">
+<b>تقدم التجهيز</b>
+<div id="flowProgress" class="muted">لم يتم تجهيز أي دفعة بعد.</div>
+</div>
+</section>
+
 <section id="editor" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>المونتاج والصوت</h2><textarea id="editNotes" rows="8" placeholder="ملاحظات المونتاج، الموسيقى، المؤثرات، التعليق الصوتي، ترتيب اللقطات..."></textarea><button class="btn" onclick="saveNote('editor')">حفظ الملاحظات</button><p class="muted" id="editorSaved"></p></section>
 </main><nav class="nav"><button onclick="openView('home')"><span>⌂</span>الرئيسية</button><button onclick="openView('projects')"><span>▣</span>المشاريع</button><button onclick="openView('scenes')"><span>▤</span>المشاهد</button><button onclick="openView('flow')"><span>◉</span>Flow</button></nav>
 <script>
 const get=(k,d=[])=>{try{return JSON.parse(localStorage.getItem('studio_'+k))??d}catch{return d}};const put=(k,v)=>localStorage.setItem('studio_'+k,JSON.stringify(v));
-function openView(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='projects')renderProjects();if(id==='characters')renderCharacters();if(id==='scenes')renderScenes();}
+function openView(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='projects')renderProjects();if(id==='characters')renderCharacters();if(id==='scenes')renderScenes();if(id==='flow'){renderFlowBridge();renderFlowBatches();}}
 function addProject(){let n=document.getElementById('projectName').value.trim();if(!n)return alert('اكتب اسم المشروع أولاً');let a=get('projects');a.unshift({name:n,idea:document.getElementById('projectIdea').value,date:new Date().toLocaleDateString('ar-IQ')});put('projects',a);document.getElementById('projectName').value='';document.getElementById('projectIdea').value='';renderProjects();updateStats();}
 function renderProjects(){let a=get('projects');document.getElementById('projectList').innerHTML=a.length?a.map((p,i)=>`<div class="project"><b>${esc(p.name)}</b><div class="muted">${esc(p.date||'')} · ${esc(p.idea||'')}</div><button class="btn secondary" style="margin-top:8px" onclick="delItem('projects',${i},renderProjects)">حذف</button></div>`).join(''):'<div class="empty">لا توجد مشاريع بعد.</div>';}
 function addCharacter(){
@@ -455,6 +486,67 @@ function approveScript(){
  document.getElementById('scriptStatus').textContent='تم الاعتماد';
  document.getElementById('scriptSaved').textContent='تم اعتماد المسودة وإضافة '+generated.length+' مشهداً إلى مصمم المشاهد.';
  updateStats();
+}
+
+
+function renderFlowBridge(){
+ const scenes=get('scenes')||[];
+ const approved=scenes.map((x,i)=>({x,i})).filter(v=>v.x.approved);
+ const target=document.getElementById('flowSceneList');
+ if(!target)return;
+ target.innerHTML=approved.length?approved.map(v=>{
+  const status=(get('flow_bridge_status',{})[v.i]||'بانتظار التجهيز');
+  return '<div class="project"><label><input type="checkbox" class="flow-pick" value="'+v.i+'" checked> <b>'+(v.i+1)+'. '+esc(v.x.name||'مشهد')+'</b></label><div class="muted">'+esc(status)+'</div></div>';
+ }).join(''):'<div class="empty">لا توجد مشاهد معتمدة. اعتمد المشاهد أولاً من مصمم المشاهد.</div>';
+ const progress=get('flow_bridge_progress',null);
+ const p=document.getElementById('flowProgress');
+ if(p)p.textContent=progress||'لم يتم تجهيز أي دفعة بعد.';
+}
+function selectAllFlowScenes(value){
+ document.querySelectorAll('.flow-pick').forEach(el=>el.checked=value);
+}
+function buildFlowBatches(){
+ const scenes=get('scenes')||[];
+ const chosen=Array.from(document.querySelectorAll('.flow-pick:checked'))
+  .map(el=>Number(el.value))
+  .filter(i=>Number.isInteger(i)&&scenes[i]&&scenes[i].approved);
+ if(!chosen.length){alert('اختر مشهداً معتمداً واحداً على الأقل.');return;}
+ const batches=[];
+ for(let i=0;i<chosen.length;i+=5){
+  const indexes=chosen.slice(i,i+5);
+  const content=indexes.map(index=>{
+   const x=scenes[index];
+   return '========== المشهد '+(index+1)+' ==========\n'+scenePrompt(x);
+  }).join('\n\n');
+  batches.push({indexes:indexes,text:'FLOW BRIDGE 1.0\nدفعة '+(batches.length+1)+'\nعدد المشاهد: '+indexes.length+'\n\n'+content});
+ }
+ window.flowBridgeBatches=batches;
+ const status=get('flow_bridge_status',{});
+ chosen.forEach(i=>status[i]='تم تجهيز التعليمات محلياً - لم يتم التوليد');
+ put('flow_bridge_status',status);
+ put('flow_bridge_progress','تم تجهيز '+chosen.length+' مشهداً ضمن '+batches.length+' دفعة. لم يتم إرسال أي طلب توليد.');
+ put('flow_bridge_batch_count',batches.length);
+ renderFlowBatches();
+ renderFlowBridge();
+ alert('تم تجهيز '+batches.length+' دفعة بنجاح. لم يُستهلك أي رصيد.');
+}
+function renderFlowBatches(){
+ const target=document.getElementById('flowBatchList');
+ if(!target)return;
+ const batches=window.flowBridgeBatches||[];
+ target.innerHTML=batches.length?batches.map((b,i)=>
+  '<div class="project"><b>الدفعة '+(i+1)+'</b><div class="muted">عدد المشاهد: '+b.indexes.length+'</div><button class="btn" onclick="copyFlowBatch('+i+')">نسخ تعليمات الدفعة</button></div>'
+ ).join(''):'<div class="empty">اختر المشاهد ثم جهّز الدفعات.</div>';
+}
+function copyFlowBatch(i){
+ const batch=(window.flowBridgeBatches||[])[i];
+ if(!batch)return;
+ const value=batch.text;
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(value)
+   .then(()=>alert('تم نسخ تعليمات الدفعة. انتقل إلى Google Flow والصقها يدوياً.'))
+   .catch(()=>window.prompt('انسخ تعليمات الدفعة:',value));
+ }else window.prompt('انسخ تعليمات الدفعة:',value);
 }
 
 function updateStats(){document.getElementById('projectCount').textContent=get('projects').length;document.getElementById('sceneCount').textContent=get('scenes').length;}
