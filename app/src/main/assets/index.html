@@ -42,7 +42,34 @@
 <p class="notice">المحرك الحالي يعمل محلياً بقواعد وقوالب كتابة، ولا يتصل بخدمة ذكاء اصطناعي خارجية.</p>
 </div>
 </section>
-<section id="characters" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>محرك الشخصيات</h2><input id="charName" class="input" placeholder="اسم الشخصية / CHAR_001"><textarea id="charDesc" rows="6" placeholder="العمر، الملامح، الشعر، الملابس، الصوت، اللهجة، السمات الثابتة..."></textarea><button class="btn" onclick="addCharacter()">حفظ بطاقة الشخصية</button><div class="section" id="characterList"></div></section>
+<section id="characters" class="view">
+<button class="back" onclick="openView('home')">→ الرئيسية</button>
+<h2>CHARACTER ENGINE 1.0</h2>
+<p class="muted">إنشاء ملفات الشخصيات وتثبيت مظهرها وصوتها لجميع المشاهد.</p>
+
+<input id="charName" class="input" placeholder="اسم الشخصية">
+<input id="charCode" class="input" placeholder="رمز الشخصية CHAR_001">
+<input id="charAge" class="input" placeholder="العمر">
+<input id="charRole" class="input" placeholder="الدور في القصة">
+
+<h3>الهوية البصرية الثابتة</h3>
+<textarea id="charFace" class="input" rows="2" placeholder="ملامح الوجه"></textarea>
+<textarea id="charEyes" class="input" rows="2" placeholder="العينان ولونهما"></textarea>
+<textarea id="charHair" class="input" rows="2" placeholder="الشعر ولونه وتسريحته"></textarea>
+<textarea id="charBody" class="input" rows="2" placeholder="البنية والطول"></textarea>
+<textarea id="charClothes" class="input" rows="3" placeholder="الملابس الثابتة"></textarea>
+<input id="charColors" class="input" placeholder="الألوان الثابتة">
+
+<h3>بصمة الصوت والأداء</h3>
+<input id="charVoice" class="input" placeholder="نوع الصوت وطبقته">
+<input id="charAccent" class="input" placeholder="اللهجة وطريقة النطق">
+<textarea id="charBehavior" class="input" rows="2" placeholder="السلوك والحركة"></textarea>
+<textarea id="charDesc" class="input" rows="3" placeholder="ملاحظات إضافية أو وصف قديم"></textarea>
+
+<button class="btn" onclick="addCharacter()">حفظ بطاقة الشخصية</button>
+<button class="btn secondary" onclick="clearCharacterForm()">تفريغ الحقول</button>
+<div class="section" id="characterList"></div>
+</section>
 <section id="scenes" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>مصمم المشاهد</h2><p class="muted">أضف المشاهد ثم نظّمها في دفعات من خمسة مشاهد.</p><input id="sceneTitle" class="input" placeholder="عنوان / رقم المشهد"><textarea id="sceneDesc" rows="4" placeholder="المكان، الحركة، الحوار، الكاميرا، الصوت، نهاية المشهد..."></textarea><button class="btn" onclick="addScene()">إضافة مشهد</button><div class="section" id="sceneList"></div></section>
 <section id="flow" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>FLOW BRIDGE</h2><div class="section"><div class="row"><b>حالة الاتصال</b><span class="pill">غير متصل</span></div><p class="muted">لم يتم ربط حساب Google Flow بهذا التطبيق. الربط يتطلب إعداداً آمناً منفصلاً على جهاز أو بيئة متوافقة.</p></div><div class="section"><b>حارس الرصيد CREDIT GUARD</b><p class="notice">لا توجد أوامر توليد في هذا الإصدار. لا يتم حفظ كلمات مرور Google أو رموز الجلسات داخل التطبيق.</p></div></section>
 <section id="editor" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>المونتاج والصوت</h2><textarea id="editNotes" rows="8" placeholder="ملاحظات المونتاج، الموسيقى، المؤثرات، التعليق الصوتي، ترتيب اللقطات..."></textarea><button class="btn" onclick="saveNote('editor')">حفظ الملاحظات</button><p class="muted" id="editorSaved"></p></section>
@@ -52,8 +79,83 @@ const get=(k,d=[])=>{try{return JSON.parse(localStorage.getItem('studio_'+k))??d
 function openView(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='projects')renderProjects();if(id==='characters')renderCharacters();if(id==='scenes')renderScenes();}
 function addProject(){let n=document.getElementById('projectName').value.trim();if(!n)return alert('اكتب اسم المشروع أولاً');let a=get('projects');a.unshift({name:n,idea:document.getElementById('projectIdea').value,date:new Date().toLocaleDateString('ar-IQ')});put('projects',a);document.getElementById('projectName').value='';document.getElementById('projectIdea').value='';renderProjects();updateStats();}
 function renderProjects(){let a=get('projects');document.getElementById('projectList').innerHTML=a.length?a.map((p,i)=>`<div class="project"><b>${esc(p.name)}</b><div class="muted">${esc(p.date||'')} · ${esc(p.idea||'')}</div><button class="btn secondary" style="margin-top:8px" onclick="delItem('projects',${i},renderProjects)">حذف</button></div>`).join(''):'<div class="empty">لا توجد مشاريع بعد.</div>';}
-function addCharacter(){let n=document.getElementById('charName').value.trim(),d=document.getElementById('charDesc').value.trim();if(!n||!d)return alert('أدخل اسم الشخصية ووصفها');let a=get('characters');a.push({name:n,desc:d});put('characters',a);document.getElementById('charName').value='';document.getElementById('charDesc').value='';renderCharacters();}
-function renderCharacters(){let a=get('characters');document.getElementById('characterList').innerHTML=a.length?a.map((x,i)=>`<div class="project"><b>${esc(x.name)}</b><div class="muted">${esc(x.desc)}</div><button class="btn secondary" style="margin-top:8px" onclick="delItem('characters',${i},renderCharacters)">حذف</button></div>`).join(''):'<div class="empty">لم تُنشأ بطاقات شخصيات.</div>';}
+function addCharacter(){
+ const v=id=>document.getElementById(id).value.trim();
+ const name=v('charName');
+ if(!name){alert('أدخل اسم الشخصية.');return;}
+ const fields={
+  code:v('charCode'),age:v('charAge'),role:v('charRole'),
+  face:v('charFace'),eyes:v('charEyes'),hair:v('charHair'),
+  body:v('charBody'),clothes:v('charClothes'),colors:v('charColors'),
+  voice:v('charVoice'),accent:v('charAccent'),
+  behavior:v('charBehavior'),desc:v('charDesc')
+ };
+ const a=get('characters') || [];
+ a.push(Object.assign({name:name,version:1,createdAt:new Date().toISOString()},fields));
+ put('characters',a);
+ clearCharacterForm();
+ renderCharacters();
+}
+function clearCharacterForm(){
+ ['charName','charCode','charAge','charRole','charFace','charEyes',
+ 'charHair','charBody','charClothes','charColors','charVoice',
+ 'charAccent','charBehavior','charDesc'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.value='';
+ });
+}
+
+function characterPrompt(x){
+ return [
+  'CHARACTER CONSISTENCY REFERENCE',
+  'Name: '+x.name,
+  'Character ID: '+(x.code||'غير محدد'),
+  'Age: '+(x.age||'غير محدد'),
+  'Story role: '+(x.role||'غير محدد'),
+  'Face: '+(x.face||'غير محدد'),
+  'Eyes: '+(x.eyes||'غير محدد'),
+  'Hair: '+(x.hair||'غير محدد'),
+  'Body: '+(x.body||'غير محدد'),
+  'Fixed clothing: '+(x.clothes||'غير محدد'),
+  'Fixed colors: '+(x.colors||'غير محدد'),
+  'Voice: '+(x.voice||'غير محدد'),
+  'Accent: '+(x.accent||'غير محدد'),
+  'Behavior: '+(x.behavior||'غير محدد'),
+  'Additional notes: '+(x.desc||''),
+  'Keep the same face, age, hair, body, clothing, colors and voice in every scene. Do not redesign this character.'
+ ].join('\n');
+}
+
+function copyCharacterPrompt(i){
+ const x=(get('characters') || [])[i];
+ if(!x)return;
+ const value=characterPrompt(x);
+ if(navigator.clipboard && navigator.clipboard.writeText){
+  navigator.clipboard.writeText(value)
+   .then(()=>alert('تم نسخ مرجع الشخصية.'))
+   .catch(()=>window.prompt('انسخ مرجع الشخصية:',value));
+ }else{
+  window.prompt('انسخ مرجع الشخصية:',value);
+ }
+}
+
+function renderCharacters(){
+ const a=get('characters') || [];
+ const target=document.getElementById('characterList');
+ if(!target)return;
+ target.innerHTML=a.length?a.map((x,i)=>{
+  const details=[
+   ['الرمز',x.code],['العمر',x.age],['الدور',x.role],
+   ['الوجه',x.face],['العينان',x.eyes],['الشعر',x.hair],
+   ['البنية',x.body],['الملابس',x.clothes],['الألوان',x.colors],
+   ['الصوت',x.voice],['اللهجة',x.accent],
+   ['السلوك',x.behavior],['ملاحظات',x.desc]
+  ].filter(v=>v[1]).map(v=>'<div><b>'+esc(v[0])+':</b> '+esc(v[1])+'</div>').join('');
+  return '<div class="project"><h3>'+esc(x.name)+'</h3>'+details+
+   '<button class="btn" onclick="copyCharacterPrompt('+i+')">نسخ مرجع Google Flow</button>'+
+   '<button class="btn secondary" onclick="delItem(\'characters\','+i+',renderCharacters)">حذف الشخصية</button></div>';
+ }).join(''):'<div class="empty">لم تُنشأ بطاقات شخصيات بعد.</div>';
+}
 function addScene(){let n=document.getElementById('sceneTitle').value.trim(),d=document.getElementById('sceneDesc').value.trim();if(!n||!d)return alert('أدخل عنوان المشهد ووصفه');let a=get('scenes');a.push({name:n,desc:d});put('scenes',a);document.getElementById('sceneTitle').value='';document.getElementById('sceneDesc').value='';renderScenes();updateStats();}
 function renderScenes(){let a=get('scenes');document.getElementById('sceneList').innerHTML=a.length?a.map((x,i)=>`<div class="project"><b>${i+1}. ${esc(x.name)}</b><div class="muted">${esc(x.desc)}</div></div>`).join(''):'<div class="empty">لا توجد مشاهد بعد.</div>';}
 function delItem(k,i,fn){let a=get(k);a.splice(i,1);put(k,a);fn();updateStats();}
