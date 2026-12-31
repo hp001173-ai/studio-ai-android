@@ -70,7 +70,41 @@
 <button class="btn secondary" onclick="clearCharacterForm()">تفريغ الحقول</button>
 <div class="section" id="characterList"></div>
 </section>
-<section id="scenes" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>مصمم المشاهد</h2><p class="muted">أضف المشاهد ثم نظّمها في دفعات من خمسة مشاهد.</p><input id="sceneTitle" class="input" placeholder="عنوان / رقم المشهد"><textarea id="sceneDesc" rows="4" placeholder="المكان، الحركة، الحوار، الكاميرا، الصوت، نهاية المشهد..."></textarea><button class="btn" onclick="addScene()">إضافة مشهد</button><div class="section" id="sceneList"></div></section>
+<section id="scenes" class="view">
+<button class="back" onclick="openView('home')">→ الرئيسية</button>
+<h2>SCENE DESIGNER 1.0</h2>
+<p class="muted">تصميم المشهد وربطه بالشخصيات مع فحص الاستمرارية واعتماد مستقل.</p>
+<div class="section">
+<label>عنوان المشهد / رقمه</label>
+<input id="sceneTitle" class="input" placeholder="المشهد 1">
+<label>وصف الحدث والحركة</label>
+<textarea id="sceneDesc" class="input" rows="3" placeholder="ماذا يحدث في هذا المشهد؟"></textarea>
+<label>المكان</label>
+<input id="sceneLocation" class="input" placeholder="المكان بالتفصيل">
+<label>الزمان</label>
+<input id="sceneTime" class="input" placeholder="صباحاً، مساءً، أو وقت محدد">
+<label>الشخصيات المشاركة (اكتب الأسماء مفصولة بفواصل)</label>
+<input id="sceneCharacters" class="input" placeholder="أحمد، سالم">
+<label>الملابس الثابتة</label>
+<textarea id="sceneWardrobe" class="input" rows="2" placeholder="وصف الملابس لكل شخصية"></textarea>
+<label>الإضاءة والألوان</label>
+<textarea id="sceneLighting" class="input" rows="2" placeholder="نوع الإضاءة وألوان المشهد"></textarea>
+<label>الكاميرا وحركتها</label>
+<textarea id="sceneCamera" class="input" rows="2" placeholder="زاوية التصوير وحركة الكاميرا وحجم اللقطة"></textarea>
+<label>الحوار باللهجة العراقية</label>
+<textarea id="sceneDialogue" class="input" rows="3" placeholder="اسم الشخصية: الحوار..."></textarea>
+<label>المؤثرات والصوت</label>
+<textarea id="sceneSound" class="input" rows="2" placeholder="الأصوات المحيطة والموسيقى والمؤثرات"></textarea>
+<label>الاستمرارية والربط بالمشاهد</label>
+<textarea id="sceneContinuity" class="input" rows="2" placeholder="كيف يبدأ المشهد من السابق ويمهد للتالي؟"></textarea>
+<button class="btn" onclick="addScene()">＋ حفظ بطاقة المشهد</button>
+<button class="btn secondary" onclick="clearSceneForm()">تفريغ الحقول</button>
+</div>
+<div class="section">
+<div class="row"><b>قائمة المشاهد</b><span class="pill">اعتماد مستقل</span></div>
+<div id="sceneList"></div>
+</div>
+</section>
 <section id="flow" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>FLOW BRIDGE</h2><div class="section"><div class="row"><b>حالة الاتصال</b><span class="pill">غير متصل</span></div><p class="muted">لم يتم ربط حساب Google Flow بهذا التطبيق. الربط يتطلب إعداداً آمناً منفصلاً على جهاز أو بيئة متوافقة.</p></div><div class="section"><b>حارس الرصيد CREDIT GUARD</b><p class="notice">لا توجد أوامر توليد في هذا الإصدار. لا يتم حفظ كلمات مرور Google أو رموز الجلسات داخل التطبيق.</p></div></section>
 <section id="editor" class="view"><button class="back" onclick="openView('home')">→ الرئيسية</button><h2>المونتاج والصوت</h2><textarea id="editNotes" rows="8" placeholder="ملاحظات المونتاج، الموسيقى، المؤثرات، التعليق الصوتي، ترتيب اللقطات..."></textarea><button class="btn" onclick="saveNote('editor')">حفظ الملاحظات</button><p class="muted" id="editorSaved"></p></section>
 </main><nav class="nav"><button onclick="openView('home')"><span>⌂</span>الرئيسية</button><button onclick="openView('projects')"><span>▣</span>المشاريع</button><button onclick="openView('scenes')"><span>▤</span>المشاهد</button><button onclick="openView('flow')"><span>◉</span>Flow</button></nav>
@@ -156,8 +190,117 @@ function renderCharacters(){
    '<button class="btn secondary" onclick="delItem(\'characters\','+i+',renderCharacters)">حذف الشخصية</button></div>';
  }).join(''):'<div class="empty">لم تُنشأ بطاقات شخصيات بعد.</div>';
 }
-function addScene(){let n=document.getElementById('sceneTitle').value.trim(),d=document.getElementById('sceneDesc').value.trim();if(!n||!d)return alert('أدخل عنوان المشهد ووصفه');let a=get('scenes');a.push({name:n,desc:d});put('scenes',a);document.getElementById('sceneTitle').value='';document.getElementById('sceneDesc').value='';renderScenes();updateStats();}
-function renderScenes(){let a=get('scenes');document.getElementById('sceneList').innerHTML=a.length?a.map((x,i)=>`<div class="project"><b>${i+1}. ${esc(x.name)}</b><div class="muted">${esc(x.desc)}</div></div>`).join(''):'<div class="empty">لا توجد مشاهد بعد.</div>';}
+
+function sceneValue(id){
+ const el=document.getElementById(id);
+ return el ? el.value.trim() : '';
+}
+function clearSceneForm(){
+ ['sceneTitle','sceneDesc','sceneLocation','sceneTime','sceneCharacters',
+ 'sceneWardrobe','sceneLighting','sceneCamera','sceneDialogue',
+ 'sceneSound','sceneContinuity'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.value='';
+ });
+}
+function addScene(){
+ const name=sceneValue('sceneTitle');
+ const desc=sceneValue('sceneDesc');
+ if(!name || !desc){alert('أدخل عنوان المشهد ووصف الحدث.');return;}
+ const names=sceneValue('sceneCharacters').split(/[،,]/).map(x=>x.trim()).filter(Boolean);
+ const allCharacters=get('characters') || [];
+ const linked=names.map(n=>allCharacters.find(c=>c.name===n)).filter(Boolean);
+ const scene={
+  name:name,desc:desc,source:'scene_designer',version:1,
+  location:sceneValue('sceneLocation'),
+  time:sceneValue('sceneTime'),
+  characters:names,
+  characterRefs:linked.map(c=>c.name),
+  wardrobe:sceneValue('sceneWardrobe'),
+  lighting:sceneValue('sceneLighting'),
+  camera:sceneValue('sceneCamera'),
+  dialogue:sceneValue('sceneDialogue'),
+  sound:sceneValue('sceneSound'),
+  continuity:sceneValue('sceneContinuity'),
+  approved:false,
+  createdAt:new Date().toISOString()
+ };
+ const scenes=get('scenes') || [];
+ scenes.push(scene);
+ put('scenes',scenes);
+ clearSceneForm();
+ renderScenes();
+ updateStats();
+ alert('تم حفظ بطاقة المشهد كمسودة. اعتمدها بعد المراجعة.');
+}
+function scenePrompt(x){
+ const all=get('characters') || [];
+ const refs=(x.characters || []).map(name=>{
+  const c=all.find(v=>v.name===name);
+  return c ? characterPrompt(c) : 'Character: '+name+' (No saved reference found)';
+ }).join('\n\n');
+ return [
+  'CINEMATIC SCENE GENERATION PROMPT',
+  'Scene: '+(x.name||'غير محدد'),
+  'Duration: 10 seconds',
+  'Location: '+(x.location||'غير محدد'),
+  'Time: '+(x.time||'غير محدد'),
+  'Action: '+(x.desc||'غير محدد'),
+  'Characters: '+((x.characters||[]).join(', ')||'غير محدد'),
+  'Wardrobe: '+(x.wardrobe||'غير محدد'),
+  'Lighting and colors: '+(x.lighting||'غير محدد'),
+  'Camera and movement: '+(x.camera||'غير محدد'),
+  'Dialogue (Iraqi Arabic): '+(x.dialogue||'غير محدد'),
+  'Sound design: '+(x.sound||'غير محدد'),
+  'Continuity: '+(x.continuity||'غير محدد'),
+  'CHARACTER REFERENCES:',
+  refs||'No character references supplied.',
+  'Maintain exact character identity, face, age, hair, body, clothing and voice. Maintain location, time, lighting and visual continuity. Do not add or remove characters. Create a coherent cinematic 10-second scene.'
+ ].join('\n');
+}
+function copyScenePrompt(i){
+ const x=(get('scenes')||[])[i];
+ if(!x)return;
+ const value=scenePrompt(x);
+ if(navigator.clipboard && navigator.clipboard.writeText){
+  navigator.clipboard.writeText(value)
+   .then(()=>alert('تم نسخ تعليمات المشهد.'))
+   .catch(()=>window.prompt('انسخ تعليمات Google Flow:',value));
+ }else{
+  window.prompt('انسخ تعليمات Google Flow:',value);
+ }
+}
+function approveScene(i){
+ const scenes=get('scenes')||[];
+ if(!scenes[i])return;
+ if(scenes[i].approved){alert('هذا المشهد معتمد مسبقاً.');return;}
+ scenes[i].approved=true;
+ scenes[i].approvedAt=new Date().toISOString();
+ put('scenes',scenes);
+ renderScenes();
+ alert('تم اعتماد المشهد.');
+}
+function renderScenes(){
+ const scenes=get('scenes')||[];
+ const target=document.getElementById('sceneList');
+ if(!target)return;
+ target.innerHTML=scenes.length?scenes.map((x,i)=>{
+  const chars=(x.characters||[]).join('، ');
+  const details=[
+   ['المكان',x.location],['الزمان',x.time],['الشخصيات',chars],
+   ['الملابس',x.wardrobe],['الإضاءة',x.lighting],
+   ['الكاميرا',x.camera],['الحوار',x.dialogue],
+   ['الصوت',x.sound],['الاستمرارية',x.continuity]
+  ].filter(v=>v[1]).map(v=>'<div class="muted"><b>'+esc(v[0])+':</b> '+esc(v[1])+'</div>').join('');
+  const status=x.approved?'<span class="pill">معتمد</span>':'<span class="pill">مسودة</span>';
+  return '<div class="project"><div class="row"><b>'+(i+1)+'. '+esc(x.name||'مشهد')+'</b>'+status+'</div>'+
+   '<div class="muted">'+esc(x.desc||'')+'</div>'+details+
+   '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">'+
+   '<button class="btn secondary" onclick="copyScenePrompt('+i+')">نسخ تعليمات Flow</button>'+
+   (x.approved?'':'<button class="btn" onclick="approveScene('+i+')">اعتماد المشهد</button>')+
+   '</div></div>';
+ }).join(''):'<div class="empty">لا توجد مشاهد بعد.</div>';
+}
 function delItem(k,i,fn){let a=get(k);a.splice(i,1);put(k,a);fn();updateStats();}
 function saveNote(k){let el=k==='script'?'scriptText':'editNotes',v=document.getElementById(el).value;put(k,v);document.getElementById(k==='script'?'scriptSaved':'editorSaved').textContent='تم حفظ المسودة على هذا الجهاز.';}
 
